@@ -243,6 +243,9 @@
           <div id="coupon-result" style="font-size:0.8rem; font-weight:700; margin-top:-0.5rem; margin-bottom:0.75rem;"></div>
         </div>
 
+        <!-- Payment Method Selector (rendered by js/payments.js from SITE_CONFIG) -->
+        <div id="payment-methods-container"></div>
+
         <!-- Summary Box -->
         <div class="checkout-summary-box">
           <div class="summary-row">
@@ -331,8 +334,11 @@
           <div style="margin-top: 1rem; color: var(--secondary); font-weight: 700;">
             كل مشكلة ليها حلّها ✨
           </div>
-          <div style="margin-top: 0.6rem; font-size: 0.85rem; color: rgba(255,255,255,0.75);">
-            ✉️ البريد الرسمي للدعم: <a href="mailto:Hellha.eg@gmail.com" style="color:var(--secondary); text-decoration:underline;">Hellha.eg@gmail.com</a>
+          <div style="margin-top: 0.6rem; font-size: 0.85rem; color: rgba(255,255,255,0.75); display:flex; flex-direction:column; gap:0.35rem;">
+            <div>📞 هاتف المتجر: <a data-store-phone href="#" style="color:var(--secondary); text-decoration:underline;" dir="ltr"></a></div>
+            <div>💬 <a data-store-whatsapp href="#" style="color:var(--secondary); text-decoration:underline;">راسلنا الآن على واتساب</a></div>
+            <div>✉️ <a data-store-email href="#" style="color:var(--secondary); text-decoration:underline;">Hellha.eg@gmail.com</a></div>
+            <div>📘 <a data-store-facebook href="#" style="color:var(--secondary); text-decoration:underline;">تابع صفحة المتجر على فيسبوك</a></div>
           </div>
         </div>
 
@@ -393,13 +399,11 @@
           <span id="success-order-code" class="order-code">#HLH-000000</span>
         </div>
 
-        <p style="font-size:0.85rem; color:#64748b; margin-bottom:1.5rem;">
-          الدفع عند الاستلام بعد معاينة المنتج وفحصه بالكامل.
-        </p>
+        <div id="success-payment-instructions"></div>
 
         <div style="display:flex; flex-direction:column; gap:0.6rem;">
-          <a href="contact.html" class="btn-buy-now" style="background:#175349; text-decoration:none;">
-            ✉️ تواصل مع الدعم عبر البريد (Hellha.eg@gmail.com)
+          <a id="success-whatsapp-btn" href="contact.html" target="_blank" rel="noopener" class="btn-buy-now" style="background:#25d366; text-decoration:none;">
+            💬 تواصل معنا عبر واتساب
           </a>
           <a id="success-track-btn" href="track.html" class="cat-btn" style="text-align:center; padding:0.75rem; text-decoration:none; background:#ffffff; color:var(--dark); font-weight:700; border:1px solid #cbd5e1;">
             📦 تتبع حالة طلبك برقم الطلب
@@ -467,10 +471,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 
   <!-- Project Scripts -->
+  <script src="js/site-config.js"></script>
   <script src="js/firebase-config.js"></script>
   <script src="js/telegram.js"></script>
   <script src="js/reviews.js"></script>
-  <script src="js/social-proof.js"></script>
+  <script src="js/payments.js"></script>
   <script src="js/product.js"></script>
   <script src="js/pwa.js"></script>
 </body>
