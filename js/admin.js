@@ -22,6 +22,7 @@ const AdminState = {
   currentProductCategoryFilter: "all",
   currentOrderFilter: "all",
   currentPreorderFilter: "all",
+  pendingReviews: [],
   editingProductId: null,
   currentProductImages: [],
   heroBannersList: [],
@@ -29,9 +30,6 @@ const AdminState = {
   workerUrl: "https://spyone.nonm1724.workers.dev",
   r2PublicUrl: "https://pub-a9759aa27af1490f9ac3ee12ed967379.r2.dev"
 };
-
-// Default admin password SHA-256 hash
-const DEFAULT_PASS_HASH = "64533647a5d1df6de07cdc1a3a51f4c0fcbb35fffd51b5c38f32c949e24a210c";
 
 document.addEventListener("DOMContentLoaded", () => {
   checkAdminAuth();
@@ -41,74 +39,80 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 /**
- * 1. Admin Authentication & Session Security
+ * 1. Admin Authentication with Firebase Authentication (email/password)
+ * --------------------------------------------------------------------
+ * The old client-side SHA-256 password was removed. Access is granted by
+ * Firebase Auth, and the database rules accept writes only from UIDs
+ * listed under /admins. Create the admin user in the Firebase console
+ * (Authentication > Users) and add its UID under /admins once.
  */
-async function checkAdminAuth() {
-  const isAuth = sessionStorage.getItem("helha_admin_auth");
+function checkAdminAuth() {
   const loginScreen = document.getElementById("login-screen");
 
-  if (isAuth === "true") {
-    if (loginScreen) loginScreen.style.display = "none";
-    initDashboard();
-  } else {
-    if (loginScreen) loginScreen.style.display = "flex";
-  }
-
-  // Bind login form
   const loginForm = document.getElementById("admin-login-form");
   if (loginForm) {
     loginForm.addEventListener("submit", handleAdminLogin);
   }
+
+  if (typeof auth === "undefined" || !auth) {
+    if (loginScreen) loginScreen.style.display = "flex";
+    const errorMsg = document.getElementById("login-error-msg");
+    if (errorMsg) {
+      errorMsg.textContent = "تعذر الاتصال بخدمة المصادقة، حدّث الصفحة.";
+      errorMsg.style.display = "block";
+    }
+    return;
+  }
+
+  auth.onAuthStateChanged(async (user) => {
+    if (user) {
+      // Verify this user is a registered admin before opening the dashboard
+      try {
+        const snap = await db.ref(`admins/${user.uid}`).once("value");
+        if (!snap.exists()) {
+          await auth.signOut();
+          const errorMsg = document.getElementById("login-error-msg");
+          if (errorMsg) {
+            errorMsg.textContent = "هذا الحساب ليس له صلاحية الإدارة.";
+            errorMsg.style.display = "block";
+          }
+          if (loginScreen) loginScreen.style.display = "flex";
+          return;
+        }
+      } catch (err) {
+        console.warn("Admin role check error:", err);
+      }
+      if (loginScreen) loginScreen.style.display = "none";
+      TelegramService.notifyAdminLogin(user.email || "");
+      initDashboard();
+    } else {
+      if (loginScreen) loginScreen.style.display = "flex";
+    }
+  });
 }
 
 async function handleAdminLogin(e) {
   e.preventDefault();
+  const emailInput = document.getElementById("admin-email-input");
   const passInput = document.getElementById("admin-pass-input");
   const errorMsg = document.getElementById("login-error-msg");
   const submitBtn = document.getElementById("btn-login-submit");
 
-  const enteredPass = passInput.value.trim();
-  if (!enteredPass) return;
+  const email = emailInput.value.trim();
+  const password = passInput.value;
+  if (!email || !password) return;
 
   submitBtn.disabled = true;
   submitBtn.textContent = "جاري التحقق...";
 
   try {
-    const enteredHash = await hashPassword(enteredPass);
-    let storedHash = null;
-
-    if (typeof db !== "undefined" && db) {
-      const snap = await db.ref("settings/adminPassword").once("value");
-      storedHash = snap.val();
-      if (!storedHash) {
-        // If not set yet in Firebase, set default hash
-        storedHash = DEFAULT_PASS_HASH;
-        await db.ref("settings/adminPassword").set(storedHash);
-      }
-    } else {
-      // Offline fallback
-      storedHash = DEFAULT_PASS_HASH;
-    }
-
-    if (enteredHash === storedHash) {
-      sessionStorage.setItem("helha_admin_auth", "true");
-      document.getElementById("login-screen").style.display = "none";
-      if (errorMsg) errorMsg.style.display = "none";
-      
-      // Notify Telegram of successful login
-      TelegramService.notifyAdminLogin();
-      
-      initDashboard();
-    } else {
-      if (errorMsg) {
-        errorMsg.textContent = "كلمة المرور غير صحيحة، يرجى المحاولة ثانية.";
-        errorMsg.style.display = "block";
-      }
-    }
+    await auth.signInWithEmailAndPassword(email, password);
+    // onAuthStateChanged takes it from here
+    if (errorMsg) errorMsg.style.display = "none";
   } catch (err) {
-    console.error("Login verification error:", err);
+    console.error("Login error:", err.code);
     if (errorMsg) {
-      errorMsg.textContent = "حدث خطأ أثناء التحقق: " + err.message;
+      errorMsg.textContent = "بيانات الدخول غير صحيحة، يرجى المحاولة ثانية.";
       errorMsg.style.display = "block";
     }
   } finally {
@@ -118,8 +122,11 @@ async function handleAdminLogin(e) {
 }
 
 function adminLogout() {
-  sessionStorage.removeItem("helha_admin_auth");
-  window.location.reload();
+  if (typeof auth !== "undefined" && auth) {
+    auth.signOut().finally(() => window.location.reload());
+  } else {
+    window.location.reload();
+  }
 }
 
 /**
@@ -183,6 +190,15 @@ function initDashboard() {
     if (typeof AdminAnalytics !== "undefined") {
       AdminAnalytics.onAnalyticsUpdated(AdminState.analytics);
     }
+  });
+
+  // 3a. Sync Pending Reviews (real customer reviews awaiting approval)
+  db.ref("reviews_pending").on("value", (snap) => {
+    const data = snap.val();
+    AdminState.pendingReviews = data
+      ? Object.keys(data).map(key => ({ ...data[key], firebaseKey: key })).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+      : [];
+    renderAdminPendingReviews();
   });
 
   // 3b. Sync Pre-orders (الطلبات المسبقة)
@@ -843,22 +859,7 @@ async function deleteAllDemoProducts() {
 /**
  * Restore Demo Products
  */
-async function restoreDemoProducts() {
-  if (!confirm("هل تريد استعادة المنتجات التجريبية الافتراضية؟")) return;
 
-  try {
-    const updates = {};
-    DEMO_PRODUCTS.forEach(p => {
-      updates[`products/${p.id}`] = p;
-    });
-    if (typeof db !== "undefined" && db) {
-      await db.ref().update(updates);
-      showAdminToast("تمت استعادة المنتجات التجريبية بنجاح 🌟");
-    }
-  } catch (err) {
-    alert("خطأ أثناء الاستعادة: " + err.message);
-  }
-}
 
 /**
  * 5. Orders Management
@@ -907,6 +908,7 @@ function renderAdminOrders() {
         <td>
           <div style="display:flex; gap:0.4rem; align-items:center;">
             <button class="btn-admin-action" style="background:#e0f2fe; color:#0284c7; padding:4px 8px; font-size:0.82rem;" onclick="viewOrderDetails('${o.orderId || o.id}')">👁️ عرض</button>
+            <button class="btn-admin-action" style="background:#fef3c7; color:#b45309; padding:4px 8px; font-size:0.82rem;" onclick="requestOrderReview('${o.orderId || o.id}')" title="إرسال طلب تقييم للعميل عبر واتساب بعد التسليم">⭐ طلب تقييم</button>
             <button class="btn-admin-action btn-danger-outline" style="padding:4px 8px; font-size:0.82rem;" onclick="deleteAdminOrder('${o.orderId || o.id}')" title="حذف الطلب نهائياً">🗑️ حذف</button>
           </div>
         </td>
@@ -1214,21 +1216,18 @@ async function loadAdminSettings() {
       const settings = snap.val() || {};
       AdminState.settings = settings;
 
-      if (settings.telegram) {
-        const tokenInput = document.getElementById("tg-bot-token");
-        const chatInput = document.getElementById("tg-chat-id");
-        const ordCheck = document.getElementById("tg-notify-orders");
-        const logCheck = document.getElementById("tg-notify-logins");
-        const msgCheck = document.getElementById("tg-notify-messages");
-        const preCheck = document.getElementById("tg-notify-preorders");
+      // Notification toggles only; the bot token and chat IDs live in the
+      // secure server-side proxy (Cloudflare Worker), never in the browser.
+      const toggles = settings.notify || {};
+      const ordCheck = document.getElementById("tg-notify-orders");
+      const logCheck = document.getElementById("tg-notify-logins");
+      const msgCheck = document.getElementById("tg-notify-messages");
+      const preCheck = document.getElementById("tg-notify-preorders");
 
-        if (tokenInput) tokenInput.value = settings.telegram.botToken || "";
-        if (chatInput) chatInput.value = settings.telegram.chatId || "";
-        if (ordCheck) ordCheck.checked = settings.telegram.notifyOrders !== false;
-        if (logCheck) logCheck.checked = settings.telegram.notifyLogins !== false;
-        if (msgCheck) msgCheck.checked = settings.telegram.notifyMessages !== false;
-        if (preCheck) preCheck.checked = settings.telegram.notifyPreorders !== false;
-      }
+      if (ordCheck) ordCheck.checked = toggles.orders !== false;
+      if (logCheck) logCheck.checked = toggles.logins !== false;
+      if (msgCheck) msgCheck.checked = toggles.messages !== false;
+      if (preCheck) preCheck.checked = toggles.preorders !== false;
     }
   } catch (err) {
     console.error("Error loading settings:", err);
@@ -1236,87 +1235,65 @@ async function loadAdminSettings() {
 }
 
 function setupSettingsHandlers() {
-  // Telegram test button
+  // Telegram test button: sends a test event through the secure proxy
   const testTgBtn = document.getElementById("btn-test-telegram");
   if (testTgBtn) {
     testTgBtn.addEventListener("click", async () => {
-      const token = document.getElementById("tg-bot-token").value.trim();
-      const chatId = document.getElementById("tg-chat-id").value.trim();
       const resultEl = document.getElementById("telegram-test-result");
-
-      if (!token || !chatId) {
-        alert("يرجى إدخال كل من Bot Token و Chat ID أولاً!");
-        return;
-      }
 
       testTgBtn.disabled = true;
       testTgBtn.textContent = "جاري إرسال التجربة...";
-      resultEl.textContent = "";
+      if (resultEl) resultEl.textContent = "";
 
-      const res = await TelegramService.testConnection(token, chatId);
+      const res = await TelegramService.testConnection();
       testTgBtn.disabled = false;
       testTgBtn.textContent = "إرسال إشعار تجريبي 🔔";
 
-      if (res.allSuccess) {
-        resultEl.textContent = `✅ تم إرسال الإشعار التجريبي لتليجرام بنجاح! (${res.sent} محادثة)`;
-        resultEl.style.color = "#16a34a";
-      } else if (res.success) {
-        resultEl.textContent = `⚠️ تم الإرسال إلى ${res.sent} من ${res.total} محادثة. (${res.error})`;
-        resultEl.style.color = "#d97706";
-      } else {
-        resultEl.textContent = `❌ فشل الإرسال: ${res.error || "تأكد من بدء المحادثة مع البوت بالضغط على Start أولاً"}`;
-        resultEl.style.color = "#dc2626";
+      if (resultEl) {
+        if (res.success) {
+          resultEl.textContent = "✅ تم إرسال الإشعار التجريبي عبر الخادم الآمن بنجاح!";
+          resultEl.style.color = "#16a34a";
+        } else {
+          resultEl.textContent = `❌ فشل الإرسال: ${res.error || "تحقق من إعدادات الخادم (Worker)"}`;
+          resultEl.style.color = "#dc2626";
+        }
       }
     });
   }
 
-  // Telegram save button
+  // Save notification toggles (no secrets here; token lives in the worker)
   const saveTgBtn = document.getElementById("btn-save-telegram");
   if (saveTgBtn) {
     saveTgBtn.addEventListener("click", async () => {
-      const botToken = document.getElementById("tg-bot-token").value.trim();
-      const chatId = document.getElementById("tg-chat-id").value.trim();
-      const notifyOrders = document.getElementById("tg-notify-orders").checked;
-      const notifyLogins = document.getElementById("tg-notify-logins").checked;
-      const notifyMessages = document.getElementById("tg-notify-messages") ? document.getElementById("tg-notify-messages").checked : true;
-      const notifyPreorders = document.getElementById("tg-notify-preorders") ? document.getElementById("tg-notify-preorders").checked : true;
+      const toggles = {
+        orders: document.getElementById("tg-notify-orders").checked,
+        logins: document.getElementById("tg-notify-logins").checked,
+        messages: document.getElementById("tg-notify-messages") ? document.getElementById("tg-notify-messages").checked : true,
+        preorders: document.getElementById("tg-notify-preorders") ? document.getElementById("tg-notify-preorders").checked : true
+      };
 
-      await TelegramService.saveSettings({
-        botToken,
-        chatId,
-        notifyOrders,
-        notifyLogins,
-        notifyMessages,
-        notifyPreorders
-      });
-
-      showAdminToast("تم حفظ إعدادات تليجرام في Firebase بنجاح ✅");
+      if (typeof db !== "undefined" && db) {
+        await db.ref("settings/notify").set(toggles);
+        showAdminToast("تم حفظ إعدادات الإشعارات بنجاح ✅");
+      }
     });
   }
 
-  // Password change
+  // Password reset via Firebase Authentication email
   const changePassForm = document.getElementById("change-pass-form");
   if (changePassForm) {
     changePassForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const newPass = document.getElementById("new-admin-pass").value.trim();
-      const confirmPass = document.getElementById("confirm-admin-pass").value.trim();
-
-      if (!newPass || newPass.length < 4) {
-        alert("كلمة المرور يجب أن تكون 4 خانات على الأقل");
+      const user = (typeof auth !== "undefined" && auth) ? auth.currentUser : null;
+      if (!user || !user.email) {
+        alert("لا يوجد حساب مسجل حالياً");
         return;
       }
-      if (newPass !== confirmPass) {
-        alert("كلمتا المرور غير متطابقتين!");
-        return;
-      }
-
-      const hash = await hashPassword(newPass);
-      if (typeof db !== "undefined" && db) {
-        await db.ref("settings/adminPassword").set(hash);
-        showAdminToast("تم تغيير كلمة المرور المشفرة بنجاح 🔒");
-        document.getElementById("new-admin-pass").value = "";
-        document.getElementById("confirm-admin-pass").value = "";
+      try {
+        await auth.sendPasswordResetEmail(user.email);
+        showAdminToast("تم إرسال رابط تغيير كلمة المرور إلى بريدك الإلكتروني 📧");
+      } catch (err) {
+        alert("تعذر إرسال الرابط: " + err.message);
       }
     });
   }
@@ -2736,3 +2713,108 @@ const AdminAnalytics = {
 
 window.AdminAnalytics = AdminAnalytics;
 
+
+/**
+ * Customer Reviews Moderation (real reviews only)
+ * ------------------------------------------------
+ * Pending reviews arrive in /reviews_pending from the public product page
+ * form. Approving copies the review to /reviews/<productId> (public);
+ * deleting removes it permanently.
+ */
+function renderAdminPendingReviews() {
+  const list = document.getElementById("admin-reviews-pending-list");
+  const badge = document.getElementById("reviews-count-badge");
+  const items = AdminState.pendingReviews || [];
+
+  if (badge) {
+    badge.textContent = `${items.length} تقييم بانتظار المراجعة`;
+  }
+  if (!list) return;
+
+  if (!items.length) {
+    list.innerHTML = `
+      <div style="text-align:center; padding:2.5rem; color:var(--text-muted);">
+        <div style="font-size:2rem; margin-bottom:0.5rem;">⭐</div>
+        لا توجد تقييمات بانتظار المراجعة حالياً
+      </div>`;
+    return;
+  }
+
+  const esc = (s) => String(s || "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  list.innerHTML = items.map(r => {
+    const product = (AdminState.products || []).find(p => String(p.id) === String(r.productId));
+    const productName = product ? product.name : (r.productId || "منتج غير معروف");
+    const stars = "★★★★★".slice(0, Math.round(Number(r.rating) || 0));
+    return `
+      <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem; flex-wrap:wrap;">
+          <div>
+            <strong style="color:var(--admin-primary);">${esc(r.name)}</strong>
+            <span style="color:#f59e0b; font-weight:800; margin:0 0.5rem;">${stars}</span>
+            <span style="font-size:0.8rem; color:var(--text-muted);">${esc(r.createdAt || "")}</span>
+            <div style="font-size:0.85rem; color:var(--text-muted); margin-top:0.25rem;">المنتج: <strong>${esc(productName)}</strong></div>
+          </div>
+          <div style="display:flex; gap:0.4rem;">
+            <button class="btn-admin-action btn-add" style="padding:4px 10px; font-size:0.82rem;" onclick="approvePendingReview('${r.firebaseKey}')">✅ اعتماد ونشر</button>
+            <button class="btn-admin-action btn-danger-outline" style="padding:4px 10px; font-size:0.82rem;" onclick="deletePendingReview('${r.firebaseKey}')">🗑️ حذف</button>
+          </div>
+        </div>
+        <p style="margin:0.6rem 0 0; font-size:0.92rem; line-height:1.7;">${esc(r.comment)}</p>
+      </div>
+    `;
+  }).join("");
+}
+
+async function approvePendingReview(pendingKey) {
+  const review = (AdminState.pendingReviews || []).find(r => r.firebaseKey === pendingKey);
+  if (!review || typeof db === "undefined" || !db) return;
+
+  try {
+    const { firebaseKey, ...cleanReview } = review;
+    cleanReview.approvedAt = new Date().toLocaleString("ar-EG");
+    await db.ref(`reviews/${cleanReview.productId}`).push(cleanReview);
+    await db.ref(`reviews_pending/${pendingKey}`).remove();
+    showAdminToast("تم اعتماد التقييم ونشره في الموقع ⭐");
+  } catch (err) {
+    alert("تعذر اعتماد التقييم: " + err.message);
+  }
+}
+
+async function deletePendingReview(pendingKey) {
+  if (!confirm("هل تريد حذف هذا التقييم نهائياً؟")) return;
+  if (typeof db === "undefined" || !db) return;
+  try {
+    await db.ref(`reviews_pending/${pendingKey}`).remove();
+    showAdminToast("تم حذف التقييم");
+  } catch (err) {
+    alert("تعذر حذف التقييم: " + err.message);
+  }
+}
+
+/**
+ * Ask a customer for a review over WhatsApp after delivery.
+ * Uses the first ordered product's review form link.
+ */
+function requestOrderReview(orderId) {
+  const order = (AdminState.orders || []).find(o => String(o.orderId || o.id) === String(orderId));
+  if (!order) return;
+
+  const firstItem = (order.items && order.items[0]) || {};
+  const productId = firstItem.id || firstItem.productId || "";
+  const productName = firstItem.name || "المنتج";
+  if (!productId) {
+    alert("لا يمكن تحديد منتج الطلب لإرسال طلب التقييم.");
+    return;
+  }
+
+  const link = (typeof ReviewsModule !== "undefined" && ReviewsModule.buildReviewRequestLink)
+    ? ReviewsModule.buildReviewRequestLink(order.customerPhone, productId, productName)
+    : "#";
+  if (link === "#") {
+    alert("تعذر تجهيز رابط الواتساب.");
+    return;
+  }
+  window.open(link, "_blank");
+                                                                     }
