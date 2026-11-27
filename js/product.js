@@ -27,6 +27,9 @@ const ProductPage = {
 
   async init() {
     this.populateGovernorates();
+    if (typeof PaymentMethods !== "undefined") {
+      PaymentMethods.renderInto("payment-methods-container");
+    }
     this.initShippingListener();
     await this.loadProduct();
     this.setupListeners();
@@ -61,18 +64,15 @@ const ProductPage = {
 
   async loadProduct() {
     const params = new URLSearchParams(window.location.search);
-    const prodId = params.get("id") || "demo_1";
+    const prodId = params.get("id");
 
-    // 1. Try fetching from Firebase
-    if (typeof db !== "undefined" && db) {
+    // Real products only: load from Firebase, no demo fallback
+    if (prodId && typeof db !== "undefined" && db) {
       try {
         const snap = await db.ref(`products/${prodId}`).once("value");
         const val = snap.val();
         if (val) {
           this.currentProduct = { ...val, id: prodId };
-          if (window.SocialProofModule && typeof window.SocialProofModule.setProductsPool === "function") {
-            window.SocialProofModule.setProductsPool([this.currentProduct]);
-          }
           this.render();
           return;
         }
@@ -81,10 +81,8 @@ const ProductPage = {
       }
     }
 
-    // 2. Fallback to DEMO_PRODUCTS
-    const found = DEMO_PRODUCTS.find(p => String(p.id) === String(prodId)) || DEMO_PRODUCTS[0];
-    this.currentProduct = found;
-    this.render();
+    // Product not found or database unreachable: send the visitor back to the store
+    window.location.href = "index.html";
   },
 
   render() {
@@ -117,26 +115,25 @@ const ProductPage = {
     const titleEl = document.getElementById("prod-title");
     if (titleEl) titleEl.textContent = p.name;
 
+    // Real reviews only: no rating UI when there are no approved reviews
     const reviewStats = typeof ReviewsModule !== "undefined"
       ? ReviewsModule.getProductReviewStats(p)
-      : { count: p.reviewsCount || 48, rating: 4.9 };
+      : null;
 
     const countEl = document.getElementById("prod-review-count");
-    if (countEl) countEl.textContent = `(${reviewStats.count} تقييم)`;
+    if (countEl) {
+      countEl.textContent = reviewStats ? `(${reviewStats.count} تقييم)` : "";
+      countEl.style.display = reviewStats ? "" : "none";
+    }
 
     const starsEl = document.getElementById("prod-header-stars");
-    if (starsEl) starsEl.textContent = reviewStats.rating >= 4.9 ? "★★★★★" : "★★★★½";
-
-    // Update Dynamic Schema.org (JSON-LD) with Real Reviews & Exact Ratings
-    this.updateProductSchema(p, reviewStats);
-
-    // Render Deterministic Sales Purchases Badge (>1000)
-    const salesBadgeContainer = document.getElementById("prod-sales-badge-container");
-    if (salesBadgeContainer) {
-      salesBadgeContainer.innerHTML = typeof SocialProofModule !== "undefined"
-        ? SocialProofModule.getSalesBadgeHTML(p, true)
-        : "";
+    if (starsEl) {
+      starsEl.textContent = reviewStats ? "★★★★★".slice(0, Math.round(reviewStats.rating)) : "";
+      starsEl.style.display = reviewStats ? "" : "none";
     }
+
+    // Update Dynamic Schema.org (JSON-LD) with real ratings only
+    this.updateProductSchema(p, reviewStats);
 
     // Price & Discount
     const priceEl = document.getElementById("prod-main-price");
@@ -277,6 +274,25 @@ const ProductPage = {
     }
   },
 
+  // Re-render ratings when the live reviews feed updates
+  refreshReviews() {
+    const p = this.currentProduct;
+    if (!p || typeof ReviewsModule === "undefined") return;
+    const reviewStats = ReviewsModule.getProductReviewStats(p);
+    const countEl = document.getElementById("prod-review-count");
+    if (countEl) {
+      countEl.textContent = reviewStats ? `(${reviewStats.count} تقييم)` : "";
+      countEl.style.display = reviewStats ? "" : "none";
+    }
+    const starsEl = document.getElementById("prod-header-stars");
+    if (starsEl) {
+      starsEl.textContent = reviewStats ? "★★★★★".slice(0, Math.round(reviewStats.rating)) : "";
+      starsEl.style.display = reviewStats ? "" : "none";
+    }
+    this.updateProductSchema(p, reviewStats);
+    ReviewsModule.renderReviewsSection("product-reviews-section", p);
+  },
+
   updateProductSchema(p, reviewStats) {
     try {
       const isOutOfStock = p.availability === "out_of_stock";
@@ -289,8 +305,9 @@ const ProductPage = {
         ? p.images.filter(Boolean)
         : (p.image ? [p.image] : ["https://helha-eg.com/assets/logo.jpg"]);
 
-      const topReviews = typeof ReviewsModule !== "undefined"
-        ? ReviewsModule.generateProductReviews(p, 5)
+      // Real approved reviews only; empty when none exist
+      const topReviews = (typeof ReviewsModule !== "undefined" && reviewStats)
+        ? ReviewsModule.getApprovedReviews(p.id).slice(0, 5)
         : [];
 
       const schemaData = {
@@ -319,20 +336,23 @@ const ProductPage = {
             "url": "https://helha-eg.com"
           }
         },
-        "aggregateRating": {
-          "@type": "AggregateRating",
-          "ratingValue": reviewStats.rating.toFixed(1),
-          "reviewCount": String(reviewStats.count),
-          "bestRating": "5",
-          "worstRating": "1"
-        },
+        ...(reviewStats ? {
+          "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": reviewStats.rating.toFixed(1),
+            "reviewCount": String(reviewStats.count),
+            "bestRating": "5",
+            "worstRating": "1"
+          }
+        } : {}),
+        ...(topReviews.length ? {
         "review": topReviews.map(r => ({
           "@type": "Review",
           "author": {
             "@type": "Person",
             "name": r.name
           },
-          "datePublished": "2026-10-10",
+          "datePublished": r.createdAt || new Date(r.timestamp || Date.now()).toISOString().slice(0, 10),
           "reviewRating": {
             "@type": "Rating",
             "ratingValue": String(r.rating),
@@ -341,6 +361,7 @@ const ProductPage = {
           },
           "reviewBody": r.comment
         }))
+        } : {})
       };
 
       let scriptTag = document.getElementById("product-json-ld");
@@ -1011,7 +1032,7 @@ const ProductPage = {
       shippingFee: this.shippingFee,
       totalAmount: totalAmount,
       status: "new",
-      paymentMethod: "الدفع عند الاستلام",
+      paymentMethod: (typeof PaymentMethods !== "undefined") ? PaymentMethods.getSelected().label : "الدفع عند الاستلام",
       createdAt: new Date().toLocaleString("ar-EG"),
       timestamp: Date.now()
     };
@@ -1067,10 +1088,23 @@ const ProductPage = {
     const codeEl = document.getElementById("success-order-code");
 
     if (codeEl) codeEl.textContent = `#${order.orderId}`;
-    
+
     const trackBtn = document.getElementById("success-track-btn");
     if (trackBtn) {
       trackBtn.href = `track.html?order=${order.orderId}`;
+    }
+
+    // Customer service on WhatsApp with the order code prefilled
+    const waBtn = document.getElementById("success-whatsapp-btn");
+    if (waBtn && typeof SITE_CONFIG !== "undefined") {
+      waBtn.href = SITE_CONFIG.whatsappLink(`مرحباً، استفسار عن طلبي رقم #${order.orderId} في متجر حِلها`);
+    }
+
+    // Manual payment methods: show transfer details + receipt button
+    const paymentBox = document.getElementById("success-payment-instructions");
+    if (paymentBox && typeof PaymentMethods !== "undefined") {
+      const method = PaymentMethods.getSelected();
+      paymentBox.innerHTML = PaymentMethods.successInstructionsHTML(order.orderId, method.id, order.totalAmount);
     }
 
     if (overlay) overlay.classList.add("active");
@@ -1087,18 +1121,13 @@ const ProductPage = {
         const val = snap.val();
         if (val) {
           prods = Object.keys(val).map(key => ({ ...val[key], id: key }));
-          if (window.SocialProofModule && typeof window.SocialProofModule.setProductsPool === "function") {
-            window.SocialProofModule.setProductsPool(prods);
-          }
         }
       } catch (err) {
         console.warn("Could not load recommended products from Firebase:", err);
       }
     }
 
-    if (!prods.length && typeof DEMO_PRODUCTS !== "undefined") {
-      prods = [...DEMO_PRODUCTS];
-    }
+    // No demo fallback: recommendations come from real products only
 
     // Filter out current product
     const currentId = this.currentProduct ? String(this.currentProduct.id) : "";
