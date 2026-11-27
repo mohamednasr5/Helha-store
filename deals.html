@@ -160,7 +160,7 @@
       <div class="container">
         <div class="hero-banner-card">
           <div class="hero-img-wrap">
-            <img id="hero-banner-img" src="assets/banner.jpg" alt="غلاف متجر حِلها - عروض وتخفيضات حصرية" class="hero-img">
+            <img id="hero-banner-img" src="assets/banner.webp" onerror="this.onerror=null;this.src='assets/banner.jpg'" alt="غلاف متجر حِلها - عروض وتخفيضات حصرية" class="hero-img">
           </div>
           <div class="hero-bottom-bar">
             <div class="hero-text-content">
@@ -363,10 +363,8 @@
             <div id="checkout-coupon-msg" style="font-size:0.82rem; font-weight:700; margin-top:0.35rem;"></div>
           </div>
 
-          <div style="background:#f8fafc; border:1px solid var(--border); border-radius:var(--radius-sm); padding:1rem; margin:1rem 0; font-size:0.9rem;">
-            <div style="font-weight:700; color:var(--primary); margin-bottom:0.25rem;">💵 الدفع عند الاستلام</div>
-            <div style="color:var(--gray);">تدفع المبلغ للمندوب نقداً بعد فحص ومعاينة الشحنة بالكامل.</div>
-          </div>
+          <!-- Payment Method Selector (rendered by js/payments.js from SITE_CONFIG) -->
+          <div id="payment-methods-container"></div>
 
           <!-- Mandatory Return Policy Agreement -->
           <div class="checkout-agreement-wrap">
@@ -516,8 +514,11 @@
           <div style="margin-top: 1rem; color: var(--secondary); font-weight: 700;">
             كل مشكلة ليها حلّها ✨
           </div>
-          <div style="margin-top: 0.6rem; font-size: 0.85rem; color: rgba(255,255,255,0.75);">
-            ✉️ البريد الرسمي للدعم: <a href="mailto:Hellha.eg@gmail.com" style="color:var(--secondary); text-decoration:underline;">Hellha.eg@gmail.com</a>
+          <div style="margin-top: 0.6rem; font-size: 0.85rem; color: rgba(255,255,255,0.75); display:flex; flex-direction:column; gap:0.35rem;">
+            <div>📞 هاتف المتجر: <a data-store-phone href="#" style="color:var(--secondary); text-decoration:underline;" dir="ltr"></a></div>
+            <div>💬 <a data-store-whatsapp href="#" style="color:var(--secondary); text-decoration:underline;">راسلنا الآن على واتساب</a></div>
+            <div>✉️ <a data-store-email href="#" style="color:var(--secondary); text-decoration:underline;">Hellha.eg@gmail.com</a></div>
+            <div>📘 <a data-store-facebook href="#" style="color:var(--secondary); text-decoration:underline;">تابع صفحة المتجر على فيسبوك</a></div>
           </div>
         </div>
 
@@ -570,10 +571,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 
   <!-- Project Scripts -->
+  <script src="js/site-config.js"></script>
   <script src="js/firebase-config.js"></script>
   <script src="js/telegram.js"></script>
   <script src="js/reviews.js"></script>
-  <script src="js/social-proof.js"></script>
+  <script src="js/payments.js"></script>
   <script src="js/app.js"></script>
 
   <!-- Script to force category to 'deals' on load -->
