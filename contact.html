@@ -133,12 +133,32 @@
       <!-- Left: Contact Details & Info -->
       <div class="contact-info-panel">
         <div class="contact-channel-card">
+          <div class="contact-channel-icon">💬</div>
+          <h3 class="contact-channel-title">واتساب المتجر (الأسرع)</h3>
+          <p class="contact-channel-desc">
+            للرد السريع على استفساراتك وتأكيد الطلبات وإرسال إيصالات الدفع، راسلنا مباشرة على واتساب.
+          </p>
+          <a data-store-whatsapp href="#" class="contact-email-link" style="background:#25d366; color:#fff; padding:0.6rem 1.2rem; border-radius:8px; text-decoration:none; font-weight:800; display:inline-block;">
+            ابدأ محادثة واتساب ↗
+          </a>
+        </div>
+
+        <div class="contact-channel-card">
+          <div class="contact-channel-icon">📞</div>
+          <h3 class="contact-channel-title">هاتف خدمة العملاء</h3>
+          <p class="contact-channel-desc">
+            اتصل بنا مباشرة خلال مواعيد العمل الرسمية.
+          </p>
+          <a data-store-phone href="#" class="contact-email-link" dir="ltr"></a>
+        </div>
+
+        <div class="contact-channel-card">
           <div class="contact-channel-icon">✉️</div>
           <h3 class="contact-channel-title">البريد الإلكتروني الرسمي المعتمد</h3>
           <p class="contact-channel-desc">
-            قناتنا الرسمية والوحيدة لاستقبال الاستفسارات والشكاوى وتأكيد الطلبات. يرجى مراسلتنا في أي وقت.
+            قناتنا الرسمية لاستقبال الاستفسارات والشكاوى وتأكيد الطلبات. يرجى مراسلتنا في أي وقت.
           </p>
-          <a href="mailto:Hellha.eg@gmail.com" class="contact-email-link">
+          <a data-store-email href="#" class="contact-email-link">
             Hellha.eg@gmail.com ↗
           </a>
         </div>
@@ -246,8 +266,11 @@
           <div style="margin-top: 1rem; color: var(--secondary); font-weight: 700;">
             كل مشكلة ليها حلّها ✨
           </div>
-          <div style="margin-top: 0.6rem; font-size: 0.85rem; color: rgba(255,255,255,0.75);">
-            ✉️ البريد الرسمي للدعم: <a href="mailto:Hellha.eg@gmail.com" style="color:var(--secondary); text-decoration:underline;">Hellha.eg@gmail.com</a>
+          <div style="margin-top: 0.6rem; font-size: 0.85rem; color: rgba(255,255,255,0.75); display:flex; flex-direction:column; gap:0.35rem;">
+            <div>📞 هاتف المتجر: <a data-store-phone href="#" style="color:var(--secondary); text-decoration:underline;" dir="ltr"></a></div>
+            <div>💬 <a data-store-whatsapp href="#" style="color:var(--secondary); text-decoration:underline;">راسلنا الآن على واتساب</a></div>
+            <div>✉️ <a data-store-email href="#" style="color:var(--secondary); text-decoration:underline;">Hellha.eg@gmail.com</a></div>
+            <div>📘 <a data-store-facebook href="#" style="color:var(--secondary); text-decoration:underline;">تابع صفحة المتجر على فيسبوك</a></div>
           </div>
         </div>
 
@@ -298,6 +321,7 @@
   <!-- Firebase Compat Scripts -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+  <script src="js/site-config.js"></script>
   <script src="js/firebase-config.js"></script>
   <script src="js/telegram.js"></script>
 
