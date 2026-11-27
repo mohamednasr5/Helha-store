@@ -1,0 +1,36 @@
+name: Generate static product pages
+
+# Rebuilds the crawlable /p/<id>/ pages and sitemap.xml from the live
+# Firebase products. Runs on a schedule (products change in the database,
+# not in git), on manual trigger, and on pushes that touch the generator.
+
+on:
+  schedule:
+    - cron: "7 */6 * * *" # every 6 hours
+  workflow_dispatch:
+  push:
+    paths:
+      - "tools/generate-product-pages.mjs"
+      - ".github/workflows/product-pages.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Generate product pages and sitemap
+        run: node tools/generate-product-pages.mjs
+
+      - name: Commit generated pages
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore(seo): regenerate static product pages and sitemap [skip ci]"
+          file_pattern: "p/** sitemap.xml"
