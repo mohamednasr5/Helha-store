@@ -81,9 +81,13 @@
         "image": "https://helha-eg.com/assets/share-preview.jpg",
         "description": "متجر إلكتروني مصري متخصص في تقديم الحلول الذكية والأدوات المنزلية وأدوات التنظيف المبتكرة بأعلى جودة مع الدفع عند الاستلام.",
         "email": "Hellha.eg@gmail.com",
+        "telephone": "+201279934735",
+        "sameAs": [
+          "https://www.facebook.com/helha.eg"
+        ],
         "priceRange": "$$",
         "currenciesAccepted": "EGP",
-        "paymentAccepted": "Cash on Delivery",
+        "paymentAccepted": "Cash on Delivery, Vodafone Cash, InstaPay",
         "areaServed": {
           "@type": "Country",
           "name": "مصر"
@@ -253,7 +257,7 @@
             <div class="hero-slide active" data-index="0">
               <a href="#products-section" class="hero-slide-link" title="وفّرنا لك كل الحلول والأدوات اللي تسهل حياتك">
                 <div class="hero-slide-img-wrap">
-                  <img src="assets/banners/banner-main.jpg" alt="بانر متجر حِلها - وفّرنا لك كل الحلول والأدوات المنزلية الذكية التي تسهل حياتك في مصر مع شحن سريع ودفع عند الاستلام" class="hero-slide-img" width="1024" height="571" fetchpriority="high" loading="eager">
+                  <img src="assets/banners/banner-main.webp" onerror="this.onerror=null;this.src='assets/banners/banner-main.jpg'" alt="بانر متجر حِلها - وفّرنا لك كل الحلول والأدوات المنزلية الذكية التي تسهل حياتك في مصر مع شحن سريع ودفع عند الاستلام" class="hero-slide-img" width="1024" height="571" fetchpriority="high" loading="eager">
                   <div class="hero-slide-sheen"></div>
                 </div>
               </a>
@@ -262,7 +266,7 @@
             <div class="hero-slide" data-index="1">
               <a href="shipping.html" class="hero-slide-link" title="شحن وتوصيل سريع بجميع محافظات مصر">
                 <div class="hero-slide-img-wrap">
-                  <img src="assets/banners/banner-shipping.jpg" alt="شحن وتوصيل سريع لباب بيتك بجميع المحافظات في مصر" class="hero-slide-img" width="1024" height="571" loading="lazy" decoding="async">
+                  <img src="assets/banners/banner-shipping.webp" onerror="this.onerror=null;this.src='assets/banners/banner-shipping.jpg'" alt="شحن وتوصيل سريع لباب بيتك بجميع المحافظات في مصر" class="hero-slide-img" width="1024" height="571" loading="lazy" decoding="async">
                   <div class="hero-slide-sheen"></div>
                 </div>
               </a>
@@ -271,7 +275,7 @@
             <div class="hero-slide" data-index="2">
               <a href="#products-section" class="hero-slide-link" title="الدفع عند الاستلام بعد المعاينة والفحص الكامل">
                 <div class="hero-slide-img-wrap">
-                  <img src="assets/banners/banner-cod.jpg" alt="الدفع عند الاستلام - عاين منتجك وافحصه بالكامل قبل الدفع" class="hero-slide-img" width="1024" height="571" loading="lazy" decoding="async">
+                  <img src="assets/banners/banner-cod.webp" onerror="this.onerror=null;this.src='assets/banners/banner-cod.jpg'" alt="الدفع عند الاستلام - عاين منتجك وافحصه بالكامل قبل الدفع" class="hero-slide-img" width="1024" height="571" loading="lazy" decoding="async">
                   <div class="hero-slide-sheen"></div>
                 </div>
               </a>
@@ -280,7 +284,7 @@
             <div class="hero-slide" data-index="3">
               <a href="mailto:Hellha.eg@gmail.com" class="hero-slide-link" title="دعم واستجابة سريعة عبر البريد">
                 <div class="hero-slide-img-wrap">
-                  <img src="assets/banners/banner-support.jpg" alt="دعم واستجابة سريعة - متابعة رسمية عبر البريد Hellha.eg@gmail.com" class="hero-slide-img" width="1024" height="571" loading="lazy" decoding="async">
+                  <img src="assets/banners/banner-support.webp" onerror="this.onerror=null;this.src='assets/banners/banner-support.jpg'" alt="دعم واستجابة سريعة - متابعة رسمية عبر البريد Hellha.eg@gmail.com" class="hero-slide-img" width="1024" height="571" loading="lazy" decoding="async">
                   <div class="hero-slide-sheen"></div>
                 </div>
               </a>
@@ -440,13 +444,8 @@
           <!-- Populated dynamically -->
         </div>
 
-        <div class="payment-notice">
-          <span>💡</span>
-          <div>
-            <strong>طريقة الدفع: الدفع عند الاستلام (COD)</strong>
-            <div style="font-size:0.8rem; opacity:0.9;">ادفع براحتك نقداً بعد فحص ومعاينة المنتج عند الاستلام. (الدفع الإلكتروني سيتوفر قريباً).</div>
-          </div>
-        </div>
+        <!-- Payment Method Selector (rendered by js/payments.js from SITE_CONFIG) -->
+        <div id="payment-methods-container"></div>
 
         <!-- Checkout Form -->
         <form id="checkout-form">
@@ -637,9 +636,14 @@
           تم إرسال إشعار فوري لإدارة المتجر، وسيقوم المندوب بالتواصل معك قبل التوصيل للتأكيد.
         </p>
 
+        <div id="success-payment-instructions"></div>
+
         <div style="display:flex; flex-direction:column; gap:0.6rem;">
-          <a href="contact.html" class="btn-primary" style="justify-content:center; background:var(--primary); color:#ffffff;">
-            ✉️ تواصل مع خدمة العملاء (Hellha.eg@gmail.com)
+          <a id="success-whatsapp-btn" href="contact.html" target="_blank" rel="noopener" class="btn-primary" style="justify-content:center; background:#25d366; color:#ffffff;">
+            💬 تواصل معنا عبر واتساب
+          </a>
+          <a id="success-track-btn" href="track.html" class="btn-primary" style="justify-content:center; background:var(--primary); color:#ffffff;">
+            📦 تتبع حالة طلبك
           </a>
           <button class="btn-outline-white" style="background:#f1f5f9; color:var(--dark); border-color:var(--border);" onclick="closeSuccessModal()">
             العودة للتسوق في المتجر
@@ -662,8 +666,11 @@
           <div style="margin-top: 1rem; color: var(--secondary); font-weight: 700;">
             كل مشكلة ليها حلّها ✨
           </div>
-          <div style="margin-top: 0.6rem; font-size: 0.85rem; color: rgba(255,255,255,0.75);">
-            ✉️ البريد الرسمي للدعم: <a href="mailto:Hellha.eg@gmail.com" style="color:var(--secondary); text-decoration:underline;">Hellha.eg@gmail.com</a>
+          <div style="margin-top: 0.6rem; font-size: 0.85rem; color: rgba(255,255,255,0.75); display:flex; flex-direction:column; gap:0.35rem;">
+            <div>📞 هاتف المتجر: <a data-store-phone href="#" style="color:var(--secondary); text-decoration:underline;" dir="ltr"></a></div>
+            <div>💬 <a data-store-whatsapp href="#" style="color:var(--secondary); text-decoration:underline;">راسلنا الآن على واتساب</a></div>
+            <div>✉️ <a data-store-email href="#" style="color:var(--secondary); text-decoration:underline;">Hellha.eg@gmail.com</a></div>
+            <div>📘 <a data-store-facebook href="#" style="color:var(--secondary); text-decoration:underline;">تابع صفحة المتجر على فيسبوك</a></div>
           </div>
         </div>
 
@@ -767,10 +774,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 
   <!-- Project Scripts -->
+  <script src="js/site-config.js"></script>
   <script src="js/firebase-config.js"></script>
   <script src="js/telegram.js"></script>
   <script src="js/reviews.js"></script>
-  <script src="js/social-proof.js"></script>
+  <script src="js/payments.js"></script>
   <script src="js/app.js"></script>
   <script src="js/pwa.js"></script>
 </body>
