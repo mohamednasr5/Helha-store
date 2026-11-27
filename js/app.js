@@ -34,6 +34,11 @@ document.addEventListener("DOMContentLoaded", () => {
   initStoreCategories();
   initStoreShippingListener();
 
+  // Render the checkout payment-method selector (COD / Vodafone Cash / InstaPay)
+  if (typeof PaymentMethods !== "undefined") {
+    PaymentMethods.renderInto("payment-methods-container");
+  }
+
   if (window.location.hash === "#cart") {
     setTimeout(() => {
       if (typeof openCartDrawer === "function") {
@@ -61,7 +66,7 @@ function initFirebaseProducts() {
   if (typeof db !== "undefined" && db) {
     const productsRef = db.ref("products");
 
-    // Real-time listener for products
+    // Real-time listener for real products only (no demo fallback)
     productsRef.on("value", (snapshot) => {
       const data = snapshot.val();
       if (data) {
@@ -72,47 +77,21 @@ function initFirebaseProducts() {
           id: data[key].id || key
         }));
       } else {
-        // First-time setup: Seed Firebase with demo products so user has instant data
-        seedInitialDemoProducts();
-        AppState.products = [...DEMO_PRODUCTS];
-      }
-      if (window.SocialProofModule && typeof window.SocialProofModule.setProductsPool === "function") {
-        window.SocialProofModule.setProductsPool(AppState.products);
+        // No products in the database yet: show an honest empty state
+        AppState.products = [];
       }
       renderProducts();
     }, (error) => {
-      console.warn("Firebase read error, falling back to local demo products:", error);
-      AppState.products = [...DEMO_PRODUCTS];
+      console.warn("Firebase read error:", error);
+      AppState.products = [];
+      AppState.productsLoadError = true;
       renderProducts();
     });
   } else {
-    // Fallback if offline or Firebase not yet connected
-    AppState.products = [...DEMO_PRODUCTS];
+    // Firebase not reachable: show a clear error instead of fake products
+    AppState.products = [];
+    AppState.productsLoadError = true;
     renderProducts();
-  }
-}
-
-/**
- * Seed initial demo products into Firebase
- */
-async function seedInitialDemoProducts() {
-  if (typeof db !== "undefined" && db) {
-    try {
-      const updates = {};
-      DEMO_PRODUCTS.forEach((prod) => {
-        updates[`products/${prod.id}`] = prod;
-      });
-      // Also seed default admin password if not set
-      const pwdSnap = await db.ref("settings/adminPassword").once("value");
-      if (!pwdSnap.exists()) {
-        const defaultHash = typeof DEFAULT_ADMIN_PASSWORD_HASH !== "undefined" ? DEFAULT_ADMIN_PASSWORD_HASH : "64533647a5d1df6de07cdc1a3a51f4c0fcbb35fffd51b5c38f32c949e24a210c";
-        updates["settings/adminPassword"] = defaultHash;
-      }
-      await db.ref().update(updates);
-      console.log("🌱 Initial demo products seeded into Firebase.");
-    } catch (e) {
-      console.error("Error seeding demo products:", e);
-    }
   }
 }
 
@@ -142,6 +121,29 @@ function renderProducts() {
 
     return matchCat && matchSearch;
   });
+
+  if (AppState.productsLoadError) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">⚠️</div>
+        <h3>تعذر تحميل المنتجات الآن</h3>
+        <p>حدثت مشكلة في الاتصال بقاعدة البيانات. حدّث الصفحة أو حاول بعد قليل.</p>
+        <button type="button" onclick="window.location.reload()" style="margin-top:0.75rem; background:#175349; color:#fff; border:none; padding:0.6rem 1.4rem; border-radius:8px; font-weight:700; cursor:pointer;">إعادة التحميل 🔄</button>
+      </div>
+    `;
+    return;
+  }
+
+  if (AppState.products.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">🛍️</div>
+        <h3>المنتجات قادمة قريباً</h3>
+        <p>نعمل على تجهيز أحدث المنتجات. تابعنا أو تواصل معنا عبر واتساب لأي استفسار.</p>
+      </div>
+    `;
+    return;
+  }
 
   if (filtered.length === 0) {
     grid.innerHTML = `
@@ -226,20 +228,16 @@ function createProductCardHTML(prod) {
     `;
   }
 
+  // Real reviews only: null when the product has no approved reviews yet
   const reviewStats = typeof ReviewsModule !== "undefined"
     ? ReviewsModule.getProductReviewStats(prod)
-    : { count: prod.reviewsCount || 48, rating: prod.rating || 4.9 };
-
-  const salesBadgeHTML = typeof SocialProofModule !== "undefined"
-    ? SocialProofModule.getSalesBadgeHTML(prod, false)
-    : "";
+    : null;
 
   return `
     <article class="product-card" data-id="${prod.id}" data-has-slider="${hasMultipleImages ? 'true' : 'false'}" data-images="${imagesEncoded}" data-current-idx="0">
       <div class="product-thumb" onclick="window.location.href='product.html?id=${prod.id}'">
         ${prod.badge ? `<span class="product-badge">${prod.badge}</span>` : ""}
         ${discountPercent && !prod.badge ? `<span class="product-badge">خصم ${discountPercent}%</span>` : ""}
-        ${prod.isDemo ? `<span class="badge-demo">تجريبي</span>` : ""}
         <img src="${primaryImg}" alt="شراء ${prod.name} أونلاين في مصر - متجر حِلها" class="card-slider-img" width="300" height="255" loading="lazy" decoding="async" onerror="this.src='assets/logo.jpg'">
         ${hasMultipleImages ? `
           <div class="card-slider-dots">
@@ -253,12 +251,12 @@ function createProductCardHTML(prod) {
         <h3 class="product-title"><a href="product.html?id=${prod.id}" class="product-title-link" title="${prod.name}">${prod.name}</a></h3>
         <p class="product-subtitle">${prod.subtitle || ""}</p>
         
+        ${reviewStats ? `
         <div class="product-meta product-meta-clickable" onclick="window.location.href='product.html?id=${prod.id}#product-reviews-section'; event.stopPropagation();" title="اضغط لعرض تقييمات وآراء العملاء (${reviewStats.count} تقييم)">
           <span class="product-rating">★ ${reviewStats.rating.toFixed(1)}</span>
           <span class="product-review-count">(${reviewStats.count} تقييم)</span>
         </div>
-
-        ${salesBadgeHTML}
+        ` : ""}
 
         <div class="product-price-row">
           <div class="price-box">
@@ -921,7 +919,7 @@ async function handleCheckoutSubmit(e) {
     shippingFee: shippingFee,
     totalAmount: totalAmount,
     status: "new",
-    paymentMethod: "الدفع عند الاستلام",
+    paymentMethod: (typeof PaymentMethods !== "undefined") ? PaymentMethods.getSelected().label : "الدفع عند الاستلام",
     createdAt: new Date().toLocaleString("ar-EG"),
     timestamp: Date.now()
   };
@@ -981,13 +979,21 @@ function showOrderSuccessModal(order) {
   const trackBtn = document.getElementById("success-track-btn");
 
   if (codeEl) codeEl.textContent = `#${order.orderId}`;
-  
+
   if (trackBtn) {
     trackBtn.href = `track.html?order=${order.orderId}`;
   }
 
-  if (waBtn) {
-    waBtn.href = "contact.html";
+  // Customer service on WhatsApp with the order code prefilled
+  if (waBtn && typeof SITE_CONFIG !== "undefined") {
+    waBtn.href = SITE_CONFIG.whatsappLink(`مرحباً، استفسار عن طلبي رقم #${order.orderId} في متجر حِلها`);
+  }
+
+  // Manual payment methods: show transfer details + receipt button
+  const paymentBox = document.getElementById("success-payment-instructions");
+  if (paymentBox && typeof PaymentMethods !== "undefined") {
+    const method = PaymentMethods.getSelected();
+    paymentBox.innerHTML = PaymentMethods.successInstructionsHTML(order.orderId, method.id, order.totalAmount);
   }
 
   if (successOverlay) successOverlay.classList.add("active");
@@ -1770,4 +1776,4 @@ function initStoreCategories() {
       });
     });
   });
-}
+  }
