@@ -8,13 +8,13 @@ const AppState = {
   cart: [],
   currentCategory: "all",
   searchQuery: "",
-  shippingFee: 50,
-  freeShippingThreshold: 1000,
+  shippingFee: 35,
+  freeShippingThreshold: 0,
   shippingSettings: {
-    freeShippingEnabled: true,
+    freeShippingEnabled: false,
     freeShippingThreshold: 1000,
     mode: "flat",
-    flatRate: 50,
+    flatRate: 35,
     govRates: {}
   },
   appliedCoupon: null,
@@ -36,6 +36,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Only cash on delivery is supported.
   if (typeof PaymentMethods !== "undefined") PaymentMethods.renderInto("payment-methods-container");
+  const codBox = document.getElementById("cod-confirm");
+  const submitOrderButton = document.getElementById("btn-submit-order");
+  if (codBox && submitOrderButton) { submitOrderButton.disabled = !codBox.checked; codBox.addEventListener("change", () => { submitOrderButton.disabled = !codBox.checked; }); }
 
   if (window.location.hash === "#cart") {
     setTimeout(() => {
@@ -212,7 +215,7 @@ function createProductCardHTML(prod) {
   } else {
     actionsHTML = `
       <div class="product-actions" style="display:flex; gap:0.5rem; align-items:center; margin-top: auto; padding-top: 0.65rem;">
-        <a href="product.html?id=${prod.id}" class="btn-buy-now" aria-label="شراء ${prod.name} أونلاين بعد المعاينة والدفع عند الاستلام" style="flex:1; display:flex; align-items:center; justify-content:center; gap:0.5rem; background:#175349; color:#ffffff !important; font-weight:800; font-size:0.95rem; text-decoration:none; padding:0.8rem 0.75rem; border-radius:8px; box-shadow:0 4px 12px rgba(23,83,73,0.25);">
+        <a href="product.html?id=${prod.id}" class="btn-buy-now" aria-label="شراء ${prod.name} أونلاين والدفع عند الاستلام" style="flex:1; display:flex; align-items:center; justify-content:center; gap:0.5rem; background:#175349; color:#ffffff !important; font-weight:800; font-size:0.95rem; text-decoration:none; padding:0.8rem 0.75rem; border-radius:8px; box-shadow:0 4px 12px rgba(23,83,73,0.25);">
           <span>اضغط هنا للشراء 🚚</span>
         </a>
         <button type="button" class="btn-card-quick-cart" onclick="addToCart('${prod.id}'); event.stopPropagation();" title="إضافة المنتج للسلة 🛒" aria-label="إضافة ${prod.name} للسلة">
@@ -532,8 +535,8 @@ function updateCartUI() {
   }
 
   const subtotal = getCartSubtotal();
-  const isFreeShipping = subtotal >= AppState.freeShippingThreshold && subtotal > 0;
-  const currentShipping = subtotal > 0 ? (isFreeShipping ? 0 : AppState.shippingFee) : 0;
+  const isFreeShipping = false;
+  const currentShipping = subtotal > 0 ? 35 : 0;
   const grandTotal = subtotal + currentShipping;
 
   if (subtotalEl) subtotalEl.textContent = `${subtotal} ج.م`;
