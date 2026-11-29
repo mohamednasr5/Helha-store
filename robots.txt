@@ -5,6 +5,7 @@ Sitemap: https://helha-eg.com/sitemap.xml
 
 User-agent: *
 Allow: /
+Disallow: /checkout.html
 Disallow: /admin.html
 Disallow: /*?*order=
 Disallow: /*?*cat=all
