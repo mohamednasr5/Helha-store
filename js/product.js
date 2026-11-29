@@ -93,7 +93,7 @@ const ProductPage = {
     document.title = `سعر ${p.name} في مصر | شراء أونلاين مع التوصيل - متجر حِلها`;
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) {
-      metaDesc.content = `تعرف على سعر ومواصفات ${p.name} في مصر. تسوق الآن شراء أونلاين بأفضل سعر مع التوصيل لكافة المحافظات والدفع عند الاستلام بعد المعاينة من متجر حِلها.`;
+      metaDesc.content = `تعرف على سعر ومواصفات ${p.name} في مصر. تسوق الآن شراء أونلاين بأفضل سعر مع التوصيل لكافة المحافظات والدفع عند الاستلام بعد الاستلام من متجر حِلها.`;
     }
 
     // Dynamic Canonical URL and OpenGraph Meta Tags
@@ -206,7 +206,7 @@ const ProductPage = {
       if (topCartBtn) topCartBtn.style.display = "none";
       if (warningBox) warningBox.style.display = "block";
       if (formTitle) {
-        formTitle.innerHTML = `ادخل بياناتك وعند توفر منتج ( <strong>${p.name}</strong> ) سيصلك اشعار عبر واتساب ⏳`;
+        formTitle.innerHTML = `ادخل بياناتك وعند توفر منتج ( <strong>${p.name}</strong> ) سيصلك اشعار عبر الهاتف ⏳`;
       }
       if (bottomSubmitBtn) {
         bottomSubmitBtn.style.background = "#f59e0b";
@@ -315,7 +315,7 @@ const ProductPage = {
         "@type": "Product",
         "name": p.name,
         "image": images,
-        "description": p.description || p.subtitle || `تسوق ${p.name} أونلاين في مصر بأفضل سعر مع الدفع عند الاستلام بعد المعاينة من متجر حِلها.`,
+        "description": p.description || p.subtitle || `تسوق ${p.name} أونلاين في مصر بأفضل سعر مع الدفع عند الاستلام بعد الاستلام من متجر حِلها.`,
         "sku": String(p.id || "HLH-PROD"),
         "mpn": String(p.id || "HLH-PROD"),
         "brand": {
@@ -951,7 +951,7 @@ const ProductPage = {
           }
         }
 
-        alert(`شكراً لك يا ${name}! 🎉\nتم تسجيل حجزك المسبق بنجاح لمنتج (${this.currentProduct.name}).\nسنقوم بإشعارك عبر واتساب فور توفر المنتج بالمخزن!`);
+        alert(`شكراً لك يا ${name}! 🎉\nتم تسجيل حجزك المسبق بنجاح لمنتج (${this.currentProduct.name}).\nسنقوم بإشعارك عبر الهاتف فور توفر المنتج بالمخزن!`);
         window.location.href = "index.html";
       } catch (err) {
         console.error("Error saving preorder:", err);
@@ -1032,7 +1032,7 @@ const ProductPage = {
       shippingFee: this.shippingFee,
       totalAmount: totalAmount,
       status: "new",
-      paymentMethod: (typeof PaymentMethods !== "undefined") ? PaymentMethods.getSelected().label : "الدفع عند الاستلام",
+      paymentMethod: "الدفع عند الاستلام",
       createdAt: new Date().toLocaleString("ar-EG"),
       timestamp: Date.now()
     };
