@@ -32,7 +32,6 @@ document.addEventListener("DOMContentLoaded", () => {
   initHeroBannerCarousel();
   initBannersListener();
   initStoreCategories();
-  initStoreShippingListener();
 
   // Only cash on delivery is supported.
   if (typeof PaymentMethods !== "undefined") PaymentMethods.renderInto("payment-methods-container");
