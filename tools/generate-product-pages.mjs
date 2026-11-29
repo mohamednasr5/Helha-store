@@ -20,7 +20,7 @@ import { join } from "node:path";
 
 const DB_URL = "https://hani-b15d1-default-rtdb.firebaseio.com";
 const SITE = "https://helha-eg.com";
-const WHATSAPP = "201279934735"; // store WhatsApp (matches js/site-config.js)
+const SHIPPING_FEE = 35;
 const ROOT = new URL("..", import.meta.url).pathname;
 
 const esc = (s) =>
@@ -49,8 +49,8 @@ function productPageHTML(p, reviews) {
   const primaryImg = images[0] || `${SITE}/assets/logo.jpg`;
   const pageUrl = `${SITE}/p/${p.id}/`;
   const buyUrl = `${SITE}/product.html?id=${encodeURIComponent(p.id)}`;
-  const desc = p.description || p.subtitle || `تسوق ${p.name} أونلاين في مصر بأفضل سعر مع الدفع عند الاستلام بعد المعاينة من متجر حِلها.`;
-  const metaDesc = `سعر ومواصفات ${p.name} في مصر. ${p.subtitle || "شراء أونلاين مع التوصيل لكافة المحافظات والدفع عند الاستلام بعد المعاينة من متجر حِلها."}`.slice(0, 160);
+  const desc = p.description || p.subtitle || `تسوق ${p.name} أونلاين في مصر مع الدفع عند الاستلام من متجر حِلها.`;
+  const metaDesc = `سعر ومواصفات ${p.name} في مصر. ${p.subtitle || "شراء أونلاين مع التوصيل لجميع المحافظات والدفع عند الاستلام من متجر حِلها."}`.slice(0, 160);
   const availabilityUrl = AVAILABILITY[p.availability] || AVAILABILITY.in_stock;
   const features = Array.isArray(p.features) ? p.features.filter(Boolean) : [];
 
@@ -92,7 +92,7 @@ function productPageHTML(p, reviews) {
       : {}),
   };
 
-  const waText = encodeURIComponent(`مرحباً، أريد طلب ${p.name} (كود ${p.id}) من متجر حِلها`);
+  
 
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -143,7 +143,7 @@ ${JSON.stringify(jsonLd, null, 2)}
     .cta-row { display: flex; gap: 0.75rem; margin-top: 1.5rem; flex-wrap: wrap; }
     .btn { flex: 1; min-width: 200px; text-align: center; padding: 0.9rem; border-radius: 10px; font-weight: 800; text-decoration: none; font-size: 1.05rem; }
     .btn-buy { background: #175349; color: #fff; }
-    .btn-wa { background: #25d366; color: #fff; }
+    
     .desc { margin-top: 1.25rem; white-space: pre-line; }
     footer { text-align: center; color: #64748b; font-size: 0.85rem; padding: 2rem 1rem; }
     nav.crumbs { font-size: 0.85rem; color: #64748b; margin-top: 1rem; }
@@ -183,7 +183,7 @@ ${JSON.stringify(jsonLd, null, 2)}
 
       <div class="cta-row">
         <a class="btn btn-buy" href="${buyUrl}">اطلب الآن - الدفع عند الاستلام 🚚</a>
-        <a class="btn btn-wa" href="https://wa.me/${WHATSAPP}?text=${waText}" rel="noopener">اطلب عبر واتساب 💬</a>
+        
       </div>
     </article>
 
