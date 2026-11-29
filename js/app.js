@@ -34,10 +34,8 @@ document.addEventListener("DOMContentLoaded", () => {
   initStoreCategories();
   initStoreShippingListener();
 
-  // Render the checkout payment-method selector (COD / Vodafone Cash / InstaPay)
-  if (typeof PaymentMethods !== "undefined") {
-    PaymentMethods.renderInto("payment-methods-container");
-  }
+  // Only cash on delivery is supported.
+  if (typeof PaymentMethods !== "undefined") PaymentMethods.renderInto("payment-methods-container");
 
   if (window.location.hash === "#cart") {
     setTimeout(() => {
@@ -139,7 +137,7 @@ function renderProducts() {
       <div class="empty-state">
         <div class="empty-state-icon">🛍️</div>
         <h3>المنتجات قادمة قريباً</h3>
-        <p>نعمل على تجهيز أحدث المنتجات. تابعنا أو تواصل معنا عبر واتساب لأي استفسار.</p>
+        <p>نعمل على تجهيز أحدث المنتجات. تابعنا أو تواصل معنا عبر الهاتف لأي استفسار.</p>
       </div>
     `;
     return;
@@ -309,7 +307,7 @@ window.submitPreorderForm = async function(e) {
   const btn = document.getElementById("btn-submit-preorder");
 
   if (!name || !phone) {
-    alert("يرجى إدخال اسمك ورقم الواتساب!");
+    alert("يرجى إدخال اسمك ورقم الالهاتف!");
     return;
   }
 
@@ -347,7 +345,7 @@ window.submitPreorderForm = async function(e) {
 
     closePreorderModal();
     document.getElementById("preorder-form")?.reset();
-    alert(`شكراً لك يا ${name}! 🎉\nتم تسجيل حجزك المسبق بنجاح لمنتج (${prodName}).\nسنقوم بإشعارك عبر واتساب فور توفر المنتج بالمخزن!`);
+    alert(`شكراً لك يا ${name}! 🎉\nتم تسجيل حجزك المسبق بنجاح لمنتج (${prodName}).\nسنقوم بإشعارك عبر الهاتف فور توفر المنتج بالمخزن!`);
   } catch (err) {
     console.error("Preorder submission error:", err);
     alert("حدث خطأ أثناء تسجيل طلبك، يرجى المحاولة مرة أخرى.");
@@ -919,7 +917,7 @@ async function handleCheckoutSubmit(e) {
     shippingFee: shippingFee,
     totalAmount: totalAmount,
     status: "new",
-    paymentMethod: (typeof PaymentMethods !== "undefined") ? PaymentMethods.getSelected().label : "الدفع عند الاستلام",
+    paymentMethod: "الدفع عند الاستلام",
     createdAt: new Date().toLocaleString("ar-EG"),
     timestamp: Date.now()
   };
