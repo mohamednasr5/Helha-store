@@ -76,11 +76,10 @@ function initFirebaseProducts() {
   }
 
   const productsRef = db.ref("products");
-  let receivedFirstValue = false;
+  productsRef.off("value");
 
   // Realtime listener remains the source of truth; retry is available from the error state.
   productsRef.on("value", (snapshot) => {
-    receivedFirstValue = true;
     AppState.productsLoadError = false;
     const data = snapshot.val();
 
@@ -147,7 +146,7 @@ function renderProducts() {
         <div class="empty-state-icon">⚠️</div>
         <h3>تعذر تحميل المنتجات الآن</h3>
         <p>حدثت مشكلة في الاتصال بقاعدة البيانات. حدّث الصفحة أو حاول بعد قليل.</p>
-        <button type="button" onclick="window.location.reload()" style="margin-top:0.75rem; background:#175349; color:#fff; border:none; padding:0.6rem 1.4rem; border-radius:8px; font-weight:700; cursor:pointer;">إعادة التحميل 🔄</button>
+        <button type="button" onclick="initFirebaseProducts()" style="margin-top:0.75rem; background:#175349; color:#fff; border:none; padding:0.6rem 1.4rem; border-radius:8px; font-weight:700; cursor:pointer;">إعادة التحميل 🔄</button>
       </div>
     `;
     return;
