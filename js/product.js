@@ -8,7 +8,7 @@ const ProductPage = {
   selectedOfferIndex: 0,
   couponDiscount: 0,
   appliedCoupon: null,
-  shippingFee: 50,
+  shippingFee: 35,
   shippingSettings: null,
   recommendedProducts: [],
   autoScrollTimer: null,
