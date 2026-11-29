@@ -1,0 +1,9 @@
+{
+  "store_name": "حِلّها",
+  "tagline": "كل مشكلة ليها حلّها",
+  "domain": "https://helha-eg.com",
+  "support_email": "Hellha.eg@gmail.com",
+  "shipping_fee": 35,
+  "currency": "EGP",
+  "order_endpoint_url": ""
+}
