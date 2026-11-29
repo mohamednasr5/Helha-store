@@ -56,44 +56,62 @@ function initFirebaseProducts() {
   const grid = document.getElementById("products-grid");
   if (!grid) return;
 
+  AppState.productsLoadError = false;
   grid.innerHTML = `
-    <div class="empty-state" style="grid-column: 1/-1;">
+    <div class="empty-state" style="grid-column:1/-1;">
       <div class="empty-state-icon">⏳</div>
       <h3>جاري تحميل المنتجات...</h3>
       <p>لحظات ويتم تجهيز أحدث الحلول والأدوات من متجر حِلها</p>
-    </div>
-  `;
+    </div>`;
 
-  if (typeof db !== "undefined" && db) {
-    const productsRef = db.ref("products");
-
-    // Real-time listener for real products only (no demo fallback)
-    productsRef.on("value", (snapshot) => {
-      const data = snapshot.val();
-      if (data) {
-        // Convert object of objects or array to array
-        AppState.products = Object.keys(data).map((key) => ({
-          ...data[key],
-          firebaseKey: key,
-          id: data[key].id || key
-        }));
-      } else {
-        // No products in the database yet: show an honest empty state
-        AppState.products = [];
-      }
-      renderProducts();
-    }, (error) => {
-      console.warn("Firebase read error:", error);
-      AppState.products = [];
-      AppState.productsLoadError = true;
-      renderProducts();
+  // Check the Firebase SDK/config explicitly before creating a database reference.
+  if (typeof firebase === "undefined" || typeof db === "undefined" || !db) {
+    console.error("[Helha] Firebase SDK/database is not initialized.", {
+      firebaseLoaded: typeof firebase !== "undefined",
+      databaseInitialized: typeof db !== "undefined" && !!db
     });
-  } else {
-    // Firebase not reachable: show a clear error instead of fake products
-    AppState.products = [];
     AppState.productsLoadError = true;
     renderProducts();
+    return;
   }
+
+  const productsRef = db.ref("products");
+  let receivedFirstValue = false;
+
+  // Realtime listener remains the source of truth; retry is available from the error state.
+  productsRef.on("value", (snapshot) => {
+    receivedFirstValue = true;
+    AppState.productsLoadError = false;
+    const data = snapshot.val();
+
+    if (data && typeof data === "object") {
+      AppState.products = Object.entries(data)
+        .filter(([, value]) => value && typeof value === "object")
+        .map(([key, value]) => ({
+          ...value,
+          firebaseKey: key,
+          id: value.id || key
+        }));
+    } else {
+      AppState.products = [];
+    }
+
+    renderProducts();
+  }, (error) => {
+    console.error("[Helha] Firebase products read failed:", {
+      code: error && error.code,
+      message: error && error.message,
+      databaseURL: (typeof firebaseConfig !== "undefined" && firebaseConfig.databaseURL) || "unknown",
+      path: "products"
+    });
+    AppState.productsLoadError = true;
+    renderProducts();
+  });
+
+  // A lightweight connectivity signal helps distinguish offline state from rules/path errors.
+  db.ref(".info/connected").on("value", (snapshot) => {
+    console.info("[Helha] Firebase realtime connection:", snapshot.val() ? "connected" : "disconnected");
+  });
 }
 
 /**
