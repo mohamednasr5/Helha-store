@@ -702,25 +702,7 @@ const ProductPage = {
     const govSelect = document.getElementById("order-gov");
     const selectedGov = govSelect ? govSelect.value : "";
 
-    const s = this.shippingSettings;
-    if (s) {
-      if (s.freeShippingEnabled && Number(s.freeShippingThreshold) > 0 && subtotal >= Number(s.freeShippingThreshold)) {
-        this.shippingFee = 0;
-      } else if (s.mode === "flat") {
-        this.shippingFee = Number(s.flatRate) || 0;
-      } else if (s.mode === "per_gov") {
-        if (selectedGov && s.govRates && s.govRates[selectedGov] !== undefined) {
-          this.shippingFee = Number(s.govRates[selectedGov]);
-        } else {
-          this.shippingFee = Number(s.flatRate) || 50;
-        }
-      } else {
-        this.shippingFee = Number(s.flatRate) || 50;
-      }
-    } else {
-      this.shippingFee = 50;
-    }
-
+    this.shippingFee = subtotal > 0 ? 35 : 0;
     this.updateCalculation();
   },
 
@@ -906,6 +888,8 @@ const ProductPage = {
   async handleOrderSubmit(e) {
     e.preventDefault();
 
+    const codConfirm = document.getElementById("cod-confirm");
+    if (!codConfirm || !codConfirm.checked) { alert("يرجى اختيار الدفع عند الاستلام."); return; }
     const name = document.getElementById("order-name").value.trim();
     const phone = document.getElementById("order-phone").value.trim();
     const gov = document.getElementById("order-gov").value;
@@ -1095,16 +1079,13 @@ const ProductPage = {
     }
 
     // Customer service on WhatsApp with the order code prefilled
-    const waBtn = document.getElementById("success-whatsapp-btn");
-    if (waBtn && typeof SITE_CONFIG !== "undefined") {
-      waBtn.href = SITE_CONFIG.whatsappLink(`مرحباً، استفسار عن طلبي رقم #${order.orderId} في متجر حِلها`);
-    }
+    // COD only: no receipt/payment follow-up link.
 
-    // Manual payment methods: show transfer details + receipt button
+    // Payment instructions: show transfer details + receipt button
     const paymentBox = document.getElementById("success-payment-instructions");
     if (paymentBox && typeof PaymentMethods !== "undefined") {
       const method = PaymentMethods.getSelected();
-      paymentBox.innerHTML = PaymentMethods.successInstructionsHTML(order.orderId, method.id, order.totalAmount);
+      paymentBox.innerHTML = "";
     }
 
     if (overlay) overlay.classList.add("active");
