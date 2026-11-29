@@ -87,7 +87,7 @@
         ],
         "priceRange": "$$",
         "currenciesAccepted": "EGP",
-        "paymentAccepted": "Cash on Delivery, Vodafone Cash, InstaPay",
+        "paymentAccepted": "Cash on Delivery",
         "areaServed": {
           "@type": "Country",
           "name": "مصر"
@@ -118,10 +118,10 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "هل يمكنني معاينة وفحص المنتج قبل الدفع؟",
+            "name": "هل يمكنني استلام وفحص المنتج قبل الدفع؟",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "نعم بكل تأكيد، يتيح متجر حِلها ميزة فحص ومعاينة المنتج بالكامل بحضور مندوب التوصيل قبل سداد أي مبلغ."
+              "text": "الدفع نقداً عند استلام الطلب من مندوب التوصيل."
             }
           },
           {
@@ -129,7 +129,7 @@
             "name": "ما هي طرق الدفع المتاحة في متجر حِلها؟",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "طريقة الدفع المعتمدة حالياً هي الدفع نقداً عند الاستلام (Cash on Delivery) بعد الاستلام والمعاينة."
+              "text": "طريقة الدفع المعتمدة حالياً هي الدفع نقداً عند الاستلام (Cash on Delivery) بعد الاستلام والاستلام."
             }
           },
           {
@@ -145,7 +145,7 @@
             "name": "ما هي سياسة الاستبدال والاسترجاع؟",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "يمكن الاسترجاع أو الاستبدال وفق الشروط المعلنة، ويشترط ألا يتم فتح المنتج أو نزع تغليفه المصنعي، ويتحمل العميل مصاريف الشحن المقررة."
+              "text": "يمكن طلب الاسترجاع خلال 14 يوماً من تاريخ التسليم، وفق شروط السياسة المنشورة."
             }
           }
         ]
@@ -164,7 +164,7 @@
   <aside class="top-bar" id="announcement-bar">
     <div class="container top-bar-content">
       <span class="badge-gold" id="announcement-badge">عرض خاص</span>
-      <span id="announcement-text">🚚 شحن مجاني لجميع محافظات مصر 🇪🇬 عدا الصعيد وسيناء تحدد حسب الواجهه ✨</span>
+      <span id="announcement-text">🚚 الشحن 35 ج.م لجميع محافظات مصر ✨</span>
       <span id="announcement-extra">• كل مشكلة ليها حلّها مع متجر <strong>حِلها</strong></span>
     </div>
     <script>
@@ -273,7 +273,7 @@
             </div>
             <!-- Slide 3: Cash On Delivery Banner -->
             <div class="hero-slide" data-index="2">
-              <a href="#products-section" class="hero-slide-link" title="الدفع عند الاستلام بعد المعاينة والفحص الكامل">
+              <a href="#products-section" class="hero-slide-link" title="الدفع عند الاستلام بعد الاستلام والفحص الكامل">
                 <div class="hero-slide-img-wrap">
                   <img src="assets/banners/banner-cod.webp" onerror="this.onerror=null;this.src='assets/banners/banner-cod.jpg'" alt="الدفع عند الاستلام - عاين منتجك وافحصه بالكامل قبل الدفع" class="hero-slide-img" width="1024" height="571" loading="lazy" decoding="async">
                   <div class="hero-slide-sheen"></div>
@@ -661,14 +661,14 @@
         <div class="footer-brand">
           <h4>حِلّها - Helha</h4>
           <p>
-            متجر حِلها وجهتك الأولى للتسوق الإلكتروني وشراء أدوات منزلية أونلاين في مصر. نقدم أفضل منتجات منزلية عملية وحلول ذكية لتسهيل الأعمال المنزلية، وأدوات منزلية بأسعار مناسبة مع الدفع عند الاستلام بعد المعاينة.
+            متجر حِلها وجهتك الأولى للتسوق الإلكتروني وشراء أدوات منزلية أونلاين في مصر. نقدم أفضل منتجات منزلية عملية وحلول ذكية لتسهيل الأعمال المنزلية، وأدوات منزلية بأسعار مناسبة مع الدفع عند الاستلام بعد الاستلام.
           </p>
           <div style="margin-top: 1rem; color: var(--secondary); font-weight: 700;">
             كل مشكلة ليها حلّها ✨
           </div>
           <div style="margin-top: 0.6rem; font-size: 0.85rem; color: rgba(255,255,255,0.75); display:flex; flex-direction:column; gap:0.35rem;">
             <div>📞 هاتف المتجر: <a data-store-phone href="#" style="color:var(--secondary); text-decoration:underline;" dir="ltr"></a></div>
-            <div>💬 <a data-store-whatsapp href="#" style="color:var(--secondary); text-decoration:underline;">راسلنا الآن على واتساب</a></div>
+            
             <div>✉️ <a data-store-email href="#" style="color:var(--secondary); text-decoration:underline;">Hellha.eg@gmail.com</a></div>
             <div>📘 <a data-store-facebook href="#" style="color:var(--secondary); text-decoration:underline;">تابع صفحة المتجر على فيسبوك</a></div>
           </div>
@@ -702,7 +702,7 @@
         <div class="footer-col">
           <h5>مزايا التسوق والضمان</h5>
           <ul class="footer-features-list">
-            <li class="footer-feature-item"><span>💵</span><span>الدفع عند الاستلام بعد المعاينة</span></li>
+            <li class="footer-feature-item"><span>💵</span><span>الدفع عند الاستلام بعد الاستلام</span></li>
             <li class="footer-feature-item"><span>🔍</span><span>فحص وتجربة المنتج قبل سداد القيمة</span></li>
             <li class="footer-feature-item"><span>🚚</span><span>توصيل سريع لكافة محافظات مصر</span></li>
             <li class="footer-feature-item"><span>🛡️</span><span>ضمان الجودة وأفضل قيمة مقابل سعر</span></li>
