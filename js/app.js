@@ -668,16 +668,7 @@ function closeQuickView() {
 /**
  * 5. Checkout Flow & Order Placement
  */
-function calculateCurrentShipping(subtotal, selectedGov) {
-  const s = AppState.shippingSettings || {};
-  if (s.freeShippingEnabled !== false && subtotal >= (Number(s.freeShippingThreshold) || 1000) && subtotal > 0) {
-    return 0;
-  }
-  if (s.mode === "per_gov" && selectedGov && s.govRates && s.govRates[selectedGov] !== undefined) {
-    return Number(s.govRates[selectedGov]);
-  }
-  return Number(s.flatRate || AppState.shippingFee || 50);
-}
+function calculateCurrentShipping(subtotal, selectedGov) { return subtotal > 0 ? 35 : 0; }
 
 function updateCheckoutReview() {
   const reviewBox = document.getElementById("checkout-order-review");
@@ -868,6 +859,7 @@ async function handleCheckoutSubmit(e) {
   }
 
   const policyAgree = document.getElementById("order-policy-agree");
+  const codConfirm = document.getElementById("cod-confirm");
   const agreementWrap = document.querySelector(".checkout-agreement-wrap");
   const policyError = document.getElementById("policy-agree-error");
 
@@ -887,6 +879,8 @@ async function handleCheckoutSubmit(e) {
     policyAgree.focus();
     return;
   }
+
+  if (!codConfirm || !codConfirm.checked) { showToast("يرجى اختيار الدفع عند الاستلام", "error"); return; }
 
   const submitBtn = document.getElementById("btn-submit-order");
   if (submitBtn) {
@@ -973,7 +967,7 @@ async function handleCheckoutSubmit(e) {
 function showOrderSuccessModal(order) {
   const successOverlay = document.getElementById("success-overlay");
   const codeEl = document.getElementById("success-order-code");
-  const waBtn = document.getElementById("success-whatsapp-btn");
+  const waBtn = null;
   const trackBtn = document.getElementById("success-track-btn");
 
   if (codeEl) codeEl.textContent = `#${order.orderId}`;
@@ -982,16 +976,13 @@ function showOrderSuccessModal(order) {
     trackBtn.href = `track.html?order=${order.orderId}`;
   }
 
-  // Customer service on WhatsApp with the order code prefilled
-  if (waBtn && typeof SITE_CONFIG !== "undefined") {
-    waBtn.href = SITE_CONFIG.whatsappLink(`مرحباً، استفسار عن طلبي رقم #${order.orderId} في متجر حِلها`);
-  }
+  // Cash on delivery only. No external payment action.
 
-  // Manual payment methods: show transfer details + receipt button
+  // Payment method: show transfer details + receipt button
   const paymentBox = document.getElementById("success-payment-instructions");
   if (paymentBox && typeof PaymentMethods !== "undefined") {
     const method = PaymentMethods.getSelected();
-    paymentBox.innerHTML = PaymentMethods.successInstructionsHTML(order.orderId, method.id, order.totalAmount);
+    paymentBox.innerHTML = "";
   }
 
   if (successOverlay) successOverlay.classList.add("active");
